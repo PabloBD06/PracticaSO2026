@@ -11,7 +11,7 @@ all: p3
 p3: p3.o shellCommands.o memoryCommands.o processCommands.o dynamicList.o
 	$(CC) $(CFLAGS) $^ -o $@
 
-p3.o: p3.c shellCommands.h memoryCommands.h dynamicList.h
+p3.o: p3.c shellCommands.h memoryCommands.h processCommands.h dynamicList.h
 	$(CC) $(CFLAGS) -c p3.c
 
 shellCommands.o: shellCommands.c shellCommands.h dynamicList.h

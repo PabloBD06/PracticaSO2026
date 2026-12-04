@@ -38,8 +38,8 @@ void Cmd_ejec(char *tr[]);
 void Cmd_ejecpri(char *tr[]);
 void Cmd_pplano(char *tr[]);
 void Cmd_pplanopri(char *tr[]);
-void Cmd_splano(char *tr[]);
-void Cmd_splanopri(char *tr[]);
+void Cmd_splano(char *tr[], tList *BackgroundProcesses);
+void Cmd_splanopri(char *tr[], tList *BackgroundProcesses);
 void Cmd_jobs(char *tr[]);
 void Cmd_deljobs(char *tr[]);
 

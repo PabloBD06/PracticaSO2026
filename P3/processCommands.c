@@ -9,6 +9,7 @@
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <sys/wait.h>
 
 extern char **environ;
 
@@ -385,11 +386,273 @@ void Cmd_fork(char *tr[]) {
         }
     }
 }
-void Cmd_ejec(char *tr[]) {}
-void Cmd_ejecpri(char *tr[]) {}
-void Cmd_pplano(char *tr[]) {}
-void Cmd_pplanopri(char *tr[]) {}
-void Cmd_splano(char *tr[]) {}
-void Cmd_splanopri(char *tr[]) {}
+
+extern char **environ;
+
+void Cmd_ejec(char *tr[]) {
+    extern char **environ;
+    if (tr[1] == NULL) {
+        fprintf(stderr, "Uso: ejec comando [argumentos...]\n");
+        return;
+    }
+
+    execve(tr[1], &tr[1], environ);
+
+    perror("Error ejecutando el programa");
+}
+
+void Cmd_ejecpri(char *tr[]) {
+    extern char **environ;
+    if (tr[1] == NULL || tr[2] == NULL) {
+        fprintf(stderr, "Uso: ejecpri prio comando [argumentos...]\n");
+        return;
+    }
+
+    char *end;
+    int prio = strtol(tr[1], &end, 10);
+
+    if (*end != '\0') {
+        fprintf(stderr, "Prioridad no válida: %s\n", tr[1]);
+        return;
+    }
+
+    if (setpriority(PRIO_PROCESS, getpid(), prio) == -1) {
+        perror("Error modificando la prioridad");
+        return;
+    }
+
+    execve(tr[2], &tr[2], environ);
+
+    perror("Error ejecutando el programa");
+}
+void Cmd_pplano(char *tr[]) {
+    extern char **environ;
+    if (tr[1] == NULL) {
+        fprintf(stderr, "Uso: pplano comando [argumentos...]\n");
+        return;
+    }
+
+    pid_t pid = fork();
+
+    if (pid == -1) {
+        perror("Error al crear el proceso");
+        return;
+    }
+
+    if (pid == 0) {
+        // Proceso hijo
+        execve(tr[1], &tr[1], environ);
+
+        // Solo llegamos aquí si execve falla
+        perror("Error ejecutando el programa");
+        _exit(127);
+    }
+    else {
+        // Proceso padre: espera a que termine el hijo
+        int status;
+
+        while (waitpid(pid, &status, 0) == -1) {
+            if (errno != EINTR) {
+                perror("Error esperando al proceso");
+                return;
+            }
+        }
+    }
+}
+void Cmd_pplanopri(char *tr[]) {
+    extern char **environ;
+    if (tr[1] == NULL || tr[2] == NULL) {
+        fprintf(stderr, "Uso: pplanopri prio comando [argumentos...]\n");
+        return;
+    }
+
+    char *end;
+    int prio = strtol(tr[1], &end, 10);
+
+    if (*end != '\0') {
+        fprintf(stderr, "Prioridad no válida: %s\n", tr[1]);
+        return;
+    }
+
+    pid_t pid = fork();
+
+    if (pid == -1) {
+        perror("Error al crear el proceso");
+        return;
+    }
+
+    if (pid == 0) {
+        // Proceso hijo
+
+        if (setpriority(PRIO_PROCESS, getpid(), prio) == -1) {
+            perror("Error modificando la prioridad");
+            _exit(1);
+        }
+
+        execve(tr[2], &tr[2], environ);
+
+        perror("Error ejecutando el programa");
+        _exit(127);
+    }
+    else {
+        // Proceso padre
+
+        int status;
+
+        while (waitpid(pid, &status, 0) == -1) {
+            if (errno != EINTR) {
+                perror("Error esperando al proceso");
+                return;
+            }
+        }
+    }
+}
+char **CopyCommandLine(char *tr[]) {
+    int n = 0;
+
+    while (tr[n] != NULL)
+        n++;
+
+    char **copy = malloc((n + 1) * sizeof(char *));
+
+    if (copy == NULL)
+        return NULL;
+
+    for (int i = 0; i < n; i++) {
+        copy[i] = strdup(tr[i]);
+
+        if (copy[i] == NULL) {
+            for (int j = 0; j < i; j++)
+                free(copy[j]);
+
+            free(copy);
+            return NULL;
+        }
+    }
+
+    copy[n] = NULL;
+    return copy;
+}
+void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
+    extern char **environ;
+    if (tr[1] == NULL) {
+        fprintf(stderr, "Uso: splano comando [argumentos...]\n");
+        return;
+    }
+
+    // Preparamos la información del proceso
+    process *p = malloc(sizeof(process));
+
+    if (p == NULL) {
+        perror("Error reservando memoria");
+        return;
+    }
+
+    p->commandLine = CopyCommandLine(tr);
+
+    if (p->commandLine == NULL) {
+        free(p);
+        perror("Error copiando la linea de comandos");
+        return;
+    }
+
+    pid_t pid = fork();
+
+    if (pid == -1) {
+        perror("Error creando proceso");
+
+        for (int i = 0; p->commandLine[i] != NULL; i++)
+            free(p->commandLine[i]);
+
+        free(p->commandLine);
+        free(p);
+        return;
+    }
+
+    if (pid == 0) {
+        // Proceso hijo
+        execve(tr[1], &tr[1], environ);
+
+        perror("Error ejecutando el programa");
+        _exit(127);
+    }
+    else {
+        // Proceso padre: registra el proceso
+        p->pid = pid;
+        p->date = time(NULL);
+        p->status = ACTIVE;
+
+        insertItem(p, LNULL, BackgroundProcesses);
+
+        printf("Proceso %d ejecutandose en segundo plano\n", pid);
+    }
+}
+void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
+    if (tr[1] == NULL || tr[2] == NULL) {
+        fprintf(stderr, "Uso: splanopri prio comando [argumentos...]\n");
+        return;
+    }
+
+    char *end;
+    int prio = strtol(tr[1], &end, 10);
+
+    if (*end != '\0') {
+        fprintf(stderr, "Prioridad no valida: %s\n", tr[1]);
+        return;
+    }
+
+    process *p = malloc(sizeof(process));
+
+    if (p == NULL) {
+        perror("Error reservando memoria");
+        return;
+    }
+
+    p->commandLine = CopyCommandLine(&tr[1]);
+
+    if (p->commandLine == NULL) {
+        free(p);
+        perror("Error copiando la linea de comandos");
+        return;
+    }
+
+    pid_t pid = fork();
+
+    if (pid == -1) {
+        perror("Error creando proceso");
+
+        for (int i = 0; p->commandLine[i] != NULL; i++)
+            free(p->commandLine[i]);
+
+        free(p->commandLine);
+        free(p);
+        return;
+    }
+
+    if (pid == 0) {
+        // Proceso hijo
+
+        if (setpriority(PRIO_PROCESS, getpid(), prio) == -1) {
+            perror("Error modificando prioridad");
+            _exit(1);
+        }
+
+        execve(tr[2], &tr[2], environ);
+
+        perror("Error ejecutando el programa");
+        _exit(127);
+    }
+    else {
+        // Proceso padre
+
+        p->pid = pid;
+        p->date = time(NULL);
+        p->status = ACTIVE;
+
+        insertItem(p, LNULL, BackgroundProcesses);
+
+        printf("Proceso %d ejecutandose en segundo plano\n", pid);
+    }
+}
 void Cmd_jobs(char *tr[]) {}
 void Cmd_deljobs(char *tr[]) {}

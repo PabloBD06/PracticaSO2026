@@ -7,22 +7,22 @@
 
 #include "shellCommands.h"
 #include "memoryCommands.h"
-#include "processCommands.h"
 #include "dynamicList.h"
+#include "processCommands.h"
 
 #define MAXENTRADA 2048
 
 tList FicherosAbiertos;
 tList MemoriaAlocada;
+tList BackgroundProcesses;
 
 /**************************SHELL**************************/
-void DecidirComando(char *tr[]) {
+void DecidirComando(char *tr[], char *ent[]) {
     if (tr[0] == NULL)
         return;
     if (!strcmp(tr[0], "quit") || !strcmp(tr[0], "exit") || !strcmp(tr[0], "bye")) {
         VaciarFicherosAbiertos(&FicherosAbiertos);
         VaciarMemoria(&MemoriaAlocada);
-        CleanupSearchPath();
         exit(0);
     } else if (!strcmp(tr[0], "date")) Cmd_date(tr[1]);
     else if (!strcmp(tr[0], "pid")) Cmd_pid(tr[1]);
@@ -65,8 +65,8 @@ void DecidirComando(char *tr[]) {
     else if (!strcmp(tr[0], "ejectpri")) Cmd_ejecpri(&tr[1]); 
     else if (!strcmp(tr[0], "pplano")) Cmd_pplano(&tr[1]);
     else if (!strcmp(tr[0], "pplanopri")) Cmd_pplanopri(&tr[1]);
-    else if (!strcmp(tr[0], "splano")) Cmd_splano(&tr[1]);
-    else if (!strcmp(tr[0], "splanopri")) Cmd_splanopri(&tr[1]);
+    else if (!strcmp(tr[0], "splano")) Cmd_splano(&tr[1], &BackgroundProcesses);
+    else if (!strcmp(tr[0], "splanopri")) Cmd_splanopri(&tr[1], &BackgroundProcesses);
     else if (!strcmp(tr[0], "jobs")) Cmd_jobs(&tr[1]);
     else if (!strcmp(tr[0], "deljobs")) Cmd_deljobs(&tr[1]);
     else
@@ -82,11 +82,11 @@ int TrocearCadena(char *cadena, char *trozos[]) {
     return i;
 }
 
-void ProcesarEntrada(char *entrada) {
+void ProcesarEntrada(char *entrada, char *ent[]) {
     char *tr[MAXENTRADA / 2];
     if (TrocearCadena(entrada, tr) == 0)
         return;
-    DecidirComando(tr);
+    DecidirComando(tr, ent);
 }
 
 int main(int argc, char *argv[], char *ent[]) {
@@ -97,14 +97,13 @@ int main(int argc, char *argv[], char *ent[]) {
 
     InicializarFicherosAbiertos(&FicherosAbiertos);
     createEmptyList(&MemoriaAlocada);
-    SetMainEnvironment(ent, &ent);
-
+    createEmptyList(&BackgroundProcesses);
     while (1) {
         printf("-> ");
         if (fgets(entrada, MAXENTRADA, stdin) == NULL)
             continue;
     
-        ProcesarEntrada(entrada);
+        ProcesarEntrada(entrada, ent);
     }
 
     VaciarFicherosAbiertos(&FicherosAbiertos);
