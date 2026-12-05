@@ -687,16 +687,17 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
 }
 
 void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
+    if (tr[0] == NULL || tr[1] == NULL) {
     if (tr[1] == NULL || tr[2] == NULL) {
         fprintf(stderr, "Uso: splanopri prio comando [argumentos...]\n");
         return;
     }
 
     char *end;
-    int prio = strtol(tr[1], &end, 10);
+    int prio = strtol(tr[0], &end, 10);
 
     if (*end != '\0') {
-        fprintf(stderr, "Prioridad no valida: %s\n", tr[1]);
+        fprintf(stderr, "Prioridad no valida: %s\n", tr[0]);
         return;
     }
 
@@ -715,16 +716,19 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
         return;
     }
 
+    if (!insertItem(p, LNULL, BackgroundProcesses)) {
+        perror("Error registrando el proceso");
+        FreeBackgroundProcess(p);
+        return;
+    }
+
     pid_t pid = fork();
 
     if (pid == -1) {
         perror("Error creando proceso");
 
-        for (int i = 0; p->commandLine[i] != NULL; i++)
-            free(p->commandLine[i]);
-
-        free(p->commandLine);
-        free(p);
+        deleteAtPosition(last(*BackgroundProcesses), BackgroundProcesses);
+        FreeBackgroundProcess(p);
         return;
     }
 
@@ -736,7 +740,7 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
             _exit(1);
         }
 
-        execve(tr[2], &tr[2], environ);
+        execve(tr[1], &tr[1], environ);
 
         perror("Error ejecutando el programa");
         _exit(127);
@@ -744,10 +748,10 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
         // Proceso padre
 
         p->pid = pid;
+        p->uid = geteuid();
         p->date = time(NULL);
         p->status = ACTIVE;
-
-        insertItem(p, LNULL, BackgroundProcesses);
+        p->statusValue = 0;
 
         printf("Proceso %d ejecutandose en segundo plano\n", pid);
     }
