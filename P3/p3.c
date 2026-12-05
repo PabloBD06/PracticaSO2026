@@ -86,7 +86,7 @@ int TrocearCadena(char *cadena, char *trozos[]) {
 }
 
 void ProcesarEntrada(char *entrada, char *ent[]) {
-    char *tr[MAXENTRADA / 2];
+    char *tr[MAXENTRADA / 2 + 1];
     if (TrocearCadena(entrada, tr) == 0)
         return;
     DecidirComando(tr, ent);
