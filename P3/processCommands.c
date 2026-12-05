@@ -735,33 +735,61 @@ void Cmd_ejecpri(char *tr[]) {
 }
 
 void Cmd_pplano(char *tr[]) {
-    extern char **environ;
-    if (tr[1] == NULL) {
-        fprintf(stderr, "Uso: pplano comando [argumentos...]\n");
+    if (tr[0] == NULL) {
+        errno = EFAULT;
+        perror("No ejecutado");
+        return;
+    }
+    if (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0) {
+        printf("pplano: prog args...\tCrea un proceso que ejecuta en primer plano prog con argumentos\n");
         return;
     }
 
+    fflush(stdout);
     pid_t pid = fork();
 
     if (pid == -1) {
-        perror("Error al crear el proceso");
+        perror("Imposible crear proceso");
         return;
     }
 
     if (pid == 0) {
-        // Proceso hijo
-        execve(tr[1], &tr[1], environ);
+        size_t variables = 0;
+        while (tr[variables] != NULL && FindEnvironmentEntry(environ, tr[variables]) != NULL)
+            variables++;
 
-        // Solo llegamos aquí si execve falla
-        perror("Error ejecutando el programa");
-        _exit(127);
+        char **arguments = tr + variables;
+        if (arguments[0] == NULL) {
+            errno = EFAULT;
+            perror("No ejecutado");
+            _exit(255);
+        }
+
+        char **selected = NULL;
+        if (variables != 0) {
+            selected = malloc((variables + 1) * sizeof(*selected));
+            if (selected == NULL) {
+                perror("No ejecutado");
+                _exit(255);
+            }
+            for (size_t i = 0; i < variables; i++)
+                selected[i] = *FindEnvironmentEntry(environ, tr[i]);
+            selected[variables] = NULL;
+        }
+
+        char *program = ResolveExecutable(arguments[0]);
+        if (program != NULL)
+            execve(program, arguments, selected != NULL ? selected : environ);
+
+        perror("No ejecutado");
+        free(program);
+        free(selected);
+        _exit(255);
     } else {
         // Proceso padre: espera a que termine el hijo
-        int status;
-
-        while (waitpid(pid, &status, 0) == -1) {
+        while (waitpid(pid, NULL, 0) == -1) {
             if (errno != EINTR) {
-                perror("Error esperando al proceso");
+                perror("waitpid");
                 return;
             }
         }
