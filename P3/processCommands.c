@@ -702,7 +702,6 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
 
 void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
     if (tr[0] == NULL || tr[1] == NULL) {
-    if (tr[1] == NULL || tr[2] == NULL) {
         fprintf(stderr, "Uso: splanopri prio comando [argumentos...]\n");
         return;
     }
