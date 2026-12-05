@@ -108,6 +108,20 @@ char *NombreSenal(int sen) { /*devuelve el nombre senal a partir de la senal*/
         if (sen == sigstrnum[i].senal)
             return sigstrnum[i].nombre;
     return ("SIGUNKNOWN");
+
+static void FreeBackgroundProcess(void *item) {
+    process *p = item;
+
+    for (int i = 0; p->commandLine[i] != NULL; i++)
+        free(p->commandLine[i]);
+    free(p->commandLine);
+    free(p);
+}
+
+void CleanupBackgroundProcesses(tList *backgroundProcesses) {
+    deleteListWithData(backgroundProcesses, FreeBackgroundProcess);
+}
+
 }
 
 static char **FindEnvironmentEntry(char **environment, const char *name) {
