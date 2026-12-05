@@ -122,6 +122,71 @@ void CleanupBackgroundProcesses(tList *backgroundProcesses) {
     deleteListWithData(backgroundProcesses, FreeBackgroundProcess);
 }
 
+static void UpdateJobStatus(process *p) {
+    int status;
+    pid_t result;
+
+    /* waitpid solo notifica una vez la terminación de cada hijo. */
+    if (p->status == FINISHED || p->status == SIGNALED)
+        return;
+
+    do {
+        result = waitpid(p->pid, &status, WNOHANG | WUNTRACED | WCONTINUED);
+    } while (result == -1 && errno == EINTR);
+
+    if (result == -1)
+        perror("waitpid");
+    if (result != p->pid)
+        return;
+
+    if (WIFEXITED(status)) {
+        p->status = FINISHED;
+        p->statusValue = WEXITSTATUS(status);
+    } else if (WIFSIGNALED(status)) {
+        p->status = SIGNALED;
+        p->statusValue = WTERMSIG(status);
+    } else if (WIFSTOPPED(status)) {
+        p->status = STOPPED;
+        p->statusValue = WSTOPSIG(status);
+    } else if (WIFCONTINUED(status)) {
+        p->status = ACTIVE;
+        p->statusValue = 0;
+    }
+}
+
+static void PrintJob(const process *p) {
+    static const char *const states[] = {
+        [FINISHED] = "TERMINADO",
+        [STOPPED] = "PARADO",
+        [SIGNALED] = "SENALADO",
+        [ACTIVE] = "ACTIVO",
+    };
+    struct passwd *account = getpwuid(p->uid);
+    char numericUser[32];
+    const char *user;
+    struct tm *launchTime = localtime(&p->date);
+    char date[32] = "?";
+    int priority = -1;
+
+    if (account != NULL) {
+        user = account->pw_name;
+    } else {
+        snprintf(numericUser, sizeof(numericUser), "%ju", (uintmax_t)p->uid);
+        user = numericUser;
+    }
+    if (launchTime != NULL)
+        strftime(date, sizeof(date), "%Y/%m/%d %H:%M:%S", launchTime);
+    if (p->status == ACTIVE || p->status == STOPPED)
+        priority = getpriority(PRIO_PROCESS, p->pid);
+
+    printf("%6d %11s p=%d %s %s", p->pid, user, priority, date, states[p->status]);
+    if (p->status == STOPPED || p->status == SIGNALED)
+        printf(" (%s)", NombreSenal(p->statusValue));
+    else
+        printf(" (%03d)", p->statusValue);
+    for (int i = 0; p->commandLine[i] != NULL; i++)
+        printf(" %s", p->commandLine[i]);
+    putchar('\n');
 }
 
 static char **FindEnvironmentEntry(char **environment, const char *name) {
@@ -770,6 +835,18 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
     }
 }
 
-void Cmd_jobs(char *tr[]) {}
+void Cmd_jobs(char *tr[], tList backgroundProcesses) {
+    if (tr[0] != NULL) {
+        fprintf(stderr, "Uso: jobs\n");
+        return;
+    }
+
+    for (tPosL position = first(backgroundProcesses); position != LNULL;
+         position = next(position, backgroundProcesses)) {
+        process *p = getItem(position, backgroundProcesses);
+        UpdateJobStatus(p);
+        PrintJob(p);
+    }
+}
 
 void Cmd_deljobs(char *tr[]) {}

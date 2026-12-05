@@ -68,7 +68,7 @@ void DecidirComando(char *tr[], char *ent[]) {
     else if (!strcmp(tr[0], "pplanopri")) Cmd_pplanopri(&tr[1]);
     else if (!strcmp(tr[0], "splano")) Cmd_splano(&tr[1], &BackgroundProcesses);
     else if (!strcmp(tr[0], "splanopri")) Cmd_splanopri(&tr[1], &BackgroundProcesses);
-    else if (!strcmp(tr[0], "jobs")) Cmd_jobs(&tr[1]);
+    else if (!strcmp(tr[0], "jobs")) Cmd_jobs(&tr[1], BackgroundProcesses);
     else if (!strcmp(tr[0], "deljobs")) Cmd_deljobs(&tr[1]);
     else
         printf("Comando no reconocido: %s (usa 'help' para ver la lista de comandos)\n", tr[0]);
