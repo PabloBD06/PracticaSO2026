@@ -1108,34 +1108,32 @@ void Cmd_jobs(char *tr[], tList backgroundProcesses) {
 }
 
 void Cmd_deljobs(char *tr[], tList *backgroundProcesses) {
-    enum processType targetStatus;
-
-    if (tr[0] == NULL || tr[1] != NULL) {
-        fprintf(stderr, "Uso: deljobs -term|-sig\n");
+    if (tr[0] != NULL && (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0)) {
+        printf("deljobs: [-term][-sig]\tElimina los procesos de la lista procesos en sp\n"
+               "\t-term: los terminados\n"
+               "\t-sig: los terminados por senal\n");
         return;
     }
 
-    if (strcmp(tr[0], "-term") == 0) {
-        targetStatus = FINISHED;
-    } else if (strcmp(tr[0], "-sig") == 0) {
-        targetStatus = SIGNALED;
-    } else {
-        fprintf(stderr, "Uso: deljobs -term|-sig\n");
-        return;
-    }
+    if (tr[0] != NULL && tr[1] == NULL &&
+        (strcmp(tr[0], "-term") == 0 || strcmp(tr[0], "-sig") == 0)) {
+        enum processType targetStatus = strcmp(tr[0], "-term") == 0 ? FINISHED : SIGNALED;
+        tPosL position = first(*backgroundProcesses);
+        while (position != LNULL) {
+            tPosL nextPosition = next(position, *backgroundProcesses);
+            process *p = getItem(position, *backgroundProcesses);
 
-    tPosL position = first(*backgroundProcesses);
-    while (position != LNULL) {
-        tPosL nextPosition = next(position, *backgroundProcesses);
-        process *p = getItem(position, *backgroundProcesses);
-
-        UpdateJobStatus(p);
-        if (p->status == targetStatus) {
-            deleteAtPosition(position, backgroundProcesses);
-            FreeBackgroundProcess(p);
+            if (p->status == targetStatus) {
+                deleteAtPosition(position, backgroundProcesses);
+                FreeBackgroundProcess(p);
+            }
+            position = nextPosition;
         }
-        position = nextPosition;
     }
+
+    /* jobs actualiza los estados después de filtrar la lista. */
+    char *jobsArguments[] = {NULL};
+    Cmd_jobs(jobsArguments, *backgroundProcesses);
 }
 
 void Cmd_externo(char *tr[]) {
