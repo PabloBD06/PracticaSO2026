@@ -1,6 +1,7 @@
 #include "processCommands.h"
 #include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <pwd.h>
 #include <signal.h>
 #include <stdbool.h>
@@ -407,27 +408,40 @@ void Cmd_setuid(char *tr[]) {
 }
 
 void Cmd_prio(char *tr[]) {
-    errno = 0;
-    pid_t pid;
-    if (tr[0] == NULL) {
-        pid = getpid();
-    } else {
-        pid = atoi(tr[0]);
+    pid_t pid = getpid();
+    if (tr[0] != NULL) {
+        char *end;
+        errno = 0;
+        long value = strtol(tr[0], &end, 10);
+        if (end == tr[0] || *end != '\0' || errno == ERANGE ||
+            value < 0 || value > INT_MAX) {
+            fprintf(stderr, "PID no valido: %s\n", tr[0]);
+            return;
+        }
+        pid = (pid_t)value;
     }
-    if (tr[1] == NULL) {
+
+    if (tr[0] == NULL || tr[1] == NULL) {
+        errno = 0;
         int prio = getpriority(PRIO_PROCESS, pid);
         if (prio == -1 && errno != 0) {
-            perror("getpriority");
+            fprintf(stderr, "Imposible obtener prioridad de proceso %d: %s\n",
+                    pid, strerror(errno));
             return;
         }
         printf("Prioridad del proceso %d es %d\n", pid, prio);
     } else {
-        int new_prio = atoi(tr[1]);
-        if (setpriority(PRIO_PROCESS, pid, new_prio) == -1) {
-            perror("setpriority");
+        char *end;
+        errno = 0;
+        long value = strtol(tr[1], &end, 10);
+        if (end == tr[1] || *end != '\0' || errno == ERANGE ||
+            value < INT_MIN || value > INT_MAX) {
+            fprintf(stderr, "Prioridad no valida: %s\n", tr[1]);
             return;
         }
-        printf("Prioridad del proceso %d cambiada a: %d\n", pid, new_prio);
+        if (setpriority(PRIO_PROCESS, pid, (int)value) == -1)
+            fprintf(stderr, "imposible cambiar la prioridad del proceso  %d:%s\n",
+                    pid, strerror(errno));
     }
 }
 
