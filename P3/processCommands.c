@@ -14,7 +14,7 @@
 typedef struct SEN {
     const char *nombre;
     int senal;
-};
+} SEN;
 
 extern char **environ;
 
@@ -92,7 +92,9 @@ static struct SEN sigstrnum[] = {
     {NULL, -1},
 };
 
-int ValorSenal(char *sen) { /*devuelve el numero de senial a partir del nombre*/
+/* Adaptada de P3/HelpCodes/helpCode.c. */
+/*devuelve el numero de senial a partir del nombre*/
+static int ValorSenal(char *sen) {
 
     int i;
     for (i = 0; sigstrnum[i].nombre != NULL; i++)
@@ -101,13 +103,14 @@ int ValorSenal(char *sen) { /*devuelve el numero de senial a partir del nombre*/
     return -1;
 }
 
-char *NombreSenal(int sen) { /*devuelve el nombre senal a partir de la senal*/
-                             /* para sitios donde no hay sig2str*/
+/* Adaptada de P3/HelpCodes/helpCode.c. */
+static const char *NombreSenal(int sen) {
     int i;
     for (i = 0; sigstrnum[i].nombre != NULL; i++)
         if (sen == sigstrnum[i].senal)
             return sigstrnum[i].nombre;
-    return ("SIGUNKNOWN");
+    return "SIGUNKNOWN";
+}
 
 static void FreeBackgroundProcess(void *item) {
     process *p = item;
@@ -849,4 +852,6 @@ void Cmd_jobs(char *tr[], tList backgroundProcesses) {
     }
 }
 
-void Cmd_deljobs(char *tr[]) {}
+void Cmd_deljobs(char *tr[]) {
+    (void)tr;
+}

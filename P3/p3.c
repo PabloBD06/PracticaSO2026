@@ -18,6 +18,7 @@ tList BackgroundProcesses;
 
 /**************************SHELL**************************/
 void DecidirComando(char *tr[], char *ent[]) {
+    (void)ent;
     if (tr[0] == NULL)
         return;
     if (!strcmp(tr[0], "quit") || !strcmp(tr[0], "exit") || !strcmp(tr[0], "bye")) {
