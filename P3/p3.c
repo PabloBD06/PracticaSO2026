@@ -65,7 +65,7 @@ void DecidirComando(char *tr[], char *ent[]) {
     else if (!strcmp(tr[0], "changevar")) Cmd_changevar(&tr[1]);
     else if (!strcmp(tr[0], "fork")) Cmd_fork(&tr[1], &BackgroundProcesses);
     else if (!strcmp(tr[0], "ejec")) Cmd_ejec(&tr[1]);
-    else if (!strcmp(tr[0], "ejectpri")) Cmd_ejecpri(&tr[1]);
+    else if (!strcmp(tr[0], "ejecpri")) Cmd_ejecpri(&tr[1]);
     else if (!strcmp(tr[0], "pplano")) Cmd_pplano(&tr[1]);
     else if (!strcmp(tr[0], "pplanopri")) Cmd_pplanopri(&tr[1]);
     else if (!strcmp(tr[0], "splano")) Cmd_splano(&tr[1], &BackgroundProcesses);

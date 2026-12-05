@@ -670,28 +670,68 @@ void Cmd_ejec(char *tr[]) {
 }
 
 void Cmd_ejecpri(char *tr[]) {
-    extern char **environ;
-    if (tr[1] == NULL || tr[2] == NULL) {
-        fprintf(stderr, "Uso: ejecpri prio comando [argumentos...]\n");
+    if (tr[0] == NULL)
+        return;
+    if (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0) {
+        printf("ejecpri: prio prog args....\tEjecuta, sin crear proceso, prog con argumentos con la prioridad cambiada a prio\n");
         return;
     }
 
     char *end;
-    int prio = strtol(tr[1], &end, 10);
-
-    if (*end != '\0') {
-        fprintf(stderr, "Prioridad no válida: %s\n", tr[1]);
+    errno = 0;
+    long prio = strtol(tr[0], &end, 10);
+    if (end == tr[0] || *end != '\0' || errno == ERANGE ||
+        prio < INT_MIN || prio > INT_MAX) {
+        fprintf(stderr, "Prioridad no válida: %s\n", tr[0]);
+        return;
+    }
+    if (tr[1] == NULL) {
+        errno = EFAULT;
+        perror("Imposible ejecutar");
         return;
     }
 
-    if (setpriority(PRIO_PROCESS, getpid(), prio) == -1) {
-        perror("Error modificando la prioridad");
+    if (setpriority(PRIO_PROCESS, getpid(), (int)prio) == -1) {
+        int error = errno;
+        perror("Imposible cambiar prioridad");
+        errno = error;
+        perror("Imposible ejecutar");
         return;
     }
 
-    execve(tr[2], &tr[2], environ);
+    char **arguments = tr + 1;
+    size_t variables = 0;
+    while (arguments[variables] != NULL && FindEnvironmentEntry(environ, arguments[variables]) != NULL)
+        variables++;
 
-    perror("Error ejecutando el programa");
+    if (arguments[variables] == NULL) {
+        errno = EFAULT;
+        perror("Imposible ejecutar");
+        return;
+    }
+
+    char **selected = NULL;
+    if (variables != 0) {
+        selected = malloc((variables + 1) * sizeof(*selected));
+        if (selected == NULL) {
+            perror("Imposible ejecutar");
+            return;
+        }
+        for (size_t i = 0; i < variables; i++)
+            selected[i] = *FindEnvironmentEntry(environ, arguments[i]);
+        selected[variables] = NULL;
+    }
+
+    arguments += variables;
+    char *program = ResolveExecutable(arguments[0]);
+    if (program != NULL) {
+        fflush(stdout);
+        execve(program, arguments, selected != NULL ? selected : environ);
+    }
+
+    perror("Imposible ejecutar");
+    free(program);
+    free(selected);
 }
 
 void Cmd_pplano(char *tr[]) {
