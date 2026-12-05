@@ -101,6 +101,15 @@ int ValorSenal(char *sen) { /*devuelve el numero de senial a partir del nombre*/
     return -1;
 }
 
+char *NombreSenal(int sen) { /*devuelve el nombre senal a partir de la senal*/
+                             /* para sitios donde no hay sig2str*/
+    int i;
+    for (i = 0; sigstrnum[i].nombre != NULL; i++)
+        if (sen == sigstrnum[i].senal)
+            return sigstrnum[i].nombre;
+    return ("SIGUNKNOWN");
+}
+
 static char **FindEnvironmentEntry(char **environment, const char *name) {
     size_t nameLength = strlen(name);
     int i;
