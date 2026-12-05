@@ -629,15 +629,44 @@ void Cmd_fork(char *tr[], tList *backgroundProcesses) {
 extern char **environ;
 
 void Cmd_ejec(char *tr[]) {
-    extern char **environ;
-    if (tr[1] == NULL) {
-        fprintf(stderr, "Uso: ejec comando [argumentos...]\n");
+    if (tr[0] != NULL && (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0)) {
+        printf("ejec: [VAR1 VAR2 ...] prog [args ...]\tEjecuta, sin crear proceso, prog con argumentos\n"
+               "\t en un entorno que contiene solo las variables indicadas\n");
         return;
     }
 
-    execve(tr[1], &tr[1], environ);
+    size_t variables = 0;
+    while (tr[variables] != NULL && FindEnvironmentEntry(environ, tr[variables]) != NULL)
+        variables++;
 
-    perror("Error ejecutando el programa");
+    char **arguments = tr + variables;
+    if (arguments[0] == NULL) {
+        errno = EFAULT;
+        perror("Imposible ejecutar");
+        return;
+    }
+
+    char **selected = NULL;
+    if (variables != 0) {
+        selected = malloc((variables + 1) * sizeof(*selected));
+        if (selected == NULL) {
+            perror("Imposible ejecutar");
+            return;
+        }
+        for (size_t i = 0; i < variables; i++)
+            selected[i] = *FindEnvironmentEntry(environ, tr[i]);
+        selected[variables] = NULL;
+    }
+
+    char *program = ResolveExecutable(arguments[0]);
+    if (program != NULL) {
+        fflush(stdout);
+        execve(program, arguments, selected != NULL ? selected : environ);
+    }
+
+    perror("Imposible ejecutar");
+    free(program);
+    free(selected);
 }
 
 void Cmd_ejecpri(char *tr[]) {
