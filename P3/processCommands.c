@@ -502,8 +502,9 @@ void Cmd_showvar(char *tr[]) {
         PrintEnvironment(MainEnvironment, "main arg3");
         return;
     }
-    if (tr[1] != NULL) {
-        fprintf(stderr, "Uso: showvar nombre\n");
+    
+    if (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0) {
+        printf("showvar: var\tMuestra el valor y las direcciones de la variable de entorno var\n");
         return;
     }
 
