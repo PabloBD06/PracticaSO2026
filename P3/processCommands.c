@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -335,6 +336,30 @@ static int PathAddPath(void) {
 
 void CleanupSearchPath(void) {
     PathClear();
+}
+
+/* Adaptada de P3/HelpCodes/Shell/Version-4/path.c (Ejecutable). */
+static char *ResolveExecutable(const char *program) {
+    if (program[0] == '/' || strncmp(program, "./", 2) == 0 ||
+        strncmp(program, "../", 3) == 0)
+        return strdup(program);
+
+    for (tPosL position = first(SearchPath); position != LNULL;
+         position = next(position, SearchPath)) {
+        const char *directory = getItem(position, SearchPath);
+        size_t length = strlen(directory) + strlen(program) + 2;
+        char *candidate = malloc(length);
+        struct stat info;
+
+        if (candidate == NULL)
+            return NULL;
+        snprintf(candidate, length, "%s/%s", directory, program);
+        if (lstat(candidate, &info) == 0)
+            return candidate;
+        free(candidate);
+    }
+
+    return strdup(program);
 }
 
 void Cmd_getuid() {
@@ -880,5 +905,55 @@ void Cmd_deljobs(char *tr[], tList *backgroundProcesses) {
             FreeBackgroundProcess(p);
         }
         position = nextPosition;
+    }
+}
+
+void Cmd_externo(char *tr[]) {
+    fflush(stdout);
+    pid_t pid = fork();
+
+    if (pid == -1) {
+        perror("Imposible crear proceso");
+        return;
+    }
+    if (pid == 0) {
+        size_t variables = 0;
+        while (tr[variables] != NULL && FindEnvironmentEntry(environ, tr[variables]) != NULL)
+            variables++;
+
+        char **arguments = tr + variables;
+        if (arguments[0] == NULL) {
+            errno = EFAULT;
+            perror("No ejecutado");
+            _exit(255);
+        }
+
+        char **selected = NULL;
+        if (variables != 0) {
+            selected = malloc((variables + 1) * sizeof(*selected));
+            if (selected == NULL) {
+                perror("No ejecutado");
+                _exit(255);
+            }
+            for (size_t i = 0; i < variables; i++)
+                selected[i] = *FindEnvironmentEntry(environ, tr[i]);
+            selected[variables] = NULL;
+        }
+
+        char *program = ResolveExecutable(arguments[0]);
+        if (program != NULL)
+            execve(program, arguments, selected != NULL ? selected : environ);
+
+        perror("No ejecutado");
+        free(program);
+        free(selected);
+        _exit(255);
+    }
+
+    while (waitpid(pid, NULL, 0) == -1) {
+        if (errno != EINTR) {
+            perror("waitpid");
+            return;
+        }
     }
 }

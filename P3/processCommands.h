@@ -46,5 +46,6 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses);
 void Cmd_splanopri(char *tr[], tList *BackgroundProcesses);
 void Cmd_jobs(char *tr[], tList backgroundProcesses);
 void Cmd_deljobs(char *tr[], tList *backgroundProcesses);
+void Cmd_externo(char *tr[]);
 
 #endif

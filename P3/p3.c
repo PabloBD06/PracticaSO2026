@@ -72,7 +72,7 @@ void DecidirComando(char *tr[], char *ent[]) {
     else if (!strcmp(tr[0], "jobs")) Cmd_jobs(&tr[1], BackgroundProcesses);
     else if (!strcmp(tr[0], "deljobs")) Cmd_deljobs(&tr[1], &BackgroundProcesses);
     else
-        printf("Comando no reconocido: %s (usa 'help' para ver la lista de comandos)\n", tr[0]);
+        Cmd_externo(tr);
 }
 
 int TrocearCadena(char *cadena, char *trozos[]) {
