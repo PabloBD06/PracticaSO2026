@@ -365,10 +365,10 @@ static char *ResolveExecutable(const char *program) {
 void Cmd_getuid() {
     uid_t uid = getuid();
     struct passwd *usuario = getpwuid(uid);
-    printf("Credencial real: %d (%s)\n", uid, usuario ? usuario->pw_name : "Desconocido");
+    printf("Credencial real: %ju, (%s)\n", (uintmax_t)uid, usuario ? usuario->pw_name : "Desconocido");
     uid_t euid = geteuid();
     usuario = getpwuid(euid);
-    printf("Credencial efectiva: %d (%s)\n", euid, usuario ? usuario->pw_name : "Desconocido");
+    printf("Credencial efectiva: %ju, (%s)\n", (uintmax_t)euid, usuario ? usuario->pw_name : "Desconocido");
 }
 
 void Cmd_setuid(char *tr[]) {
