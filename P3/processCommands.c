@@ -1,5 +1,6 @@
 #include "processCommands.h"
 #include <errno.h>
+#include <inttypes.h>
 #include <pwd.h>
 #include <signal.h>
 #include <stdbool.h>
@@ -372,35 +373,37 @@ void Cmd_getuid() {
 }
 
 void Cmd_setuid(char *tr[]) {
-    // Si no hay argumentos se imprimen las credenciales
-    if (tr[0] == NULL) {
+    if (tr[0] == NULL || (strcmp(tr[0], "-l") == 0 && tr[1] == NULL)) {
         Cmd_getuid();
         return;
     }
+
+    uid_t uid;
     if (strcmp(tr[0], "-l") == 0) {
-        if (tr[1] == NULL) {
-            Cmd_getuid();
-            return;
-        }
-        char *login = tr[1];
-        struct passwd *usuario = getpwnam(login);
+        errno = 0;
+        struct passwd *usuario = getpwnam(tr[1]);
         if (usuario == NULL) {
-            perror("getpwnam");
+            if (errno != 0)
+                perror("Imposible buscar usuario");
+            else
+                fprintf(stderr, "Usuario no existente %s\n", tr[1]);
             return;
         }
-        if (seteuid(usuario->pw_uid) == -1) {
-            perror("seteuid");
-            return;
-        }
-        return;
+        uid = usuario->pw_uid;
     } else {
-        uid_t uid = atoi(tr[0]);
-        if (seteuid(uid) == -1) {
-            perror("seteuid");
+        char *end;
+        errno = 0;
+        uintmax_t value = strtoumax(tr[0], &end, 10);
+        if (tr[0][0] == '-' || end == tr[0] || *end != '\0' ||
+            errno == ERANGE || value >= (uintmax_t)((uid_t)-1)) {
+            fprintf(stderr, "Valor no valido de la credencial %s\n", tr[0]);
             return;
         }
-        return;
+        uid = (uid_t)value;
     }
+
+    if (seteuid(uid) == -1)
+        perror("Imposible cambiar credencial");
 }
 
 void Cmd_prio(char *tr[]) {
