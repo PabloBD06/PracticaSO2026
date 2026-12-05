@@ -632,8 +632,7 @@ char **CopyCommandLine(char *tr[]) {
 }
 
 void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
-    extern char **environ;
-    if (tr[1] == NULL) {
+    if (tr[0] == NULL) {
         fprintf(stderr, "Uso: splano comando [argumentos...]\n");
         return;
     }
@@ -654,32 +653,34 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
         return;
     }
 
+    if (!insertItem(p, LNULL, BackgroundProcesses)) {
+        perror("Error registrando el proceso");
+        FreeBackgroundProcess(p);
+        return;
+    }
+
     pid_t pid = fork();
 
     if (pid == -1) {
         perror("Error creando proceso");
 
-        for (int i = 0; p->commandLine[i] != NULL; i++)
-            free(p->commandLine[i]);
-
-        free(p->commandLine);
-        free(p);
+        deleteAtPosition(last(*BackgroundProcesses), BackgroundProcesses);
+        FreeBackgroundProcess(p);
         return;
     }
 
     if (pid == 0) {
         // Proceso hijo
-        execve(tr[1], &tr[1], environ);
+        execve(tr[0], tr, environ);
 
         perror("Error ejecutando el programa");
         _exit(127);
     } else {
-        // Proceso padre: registra el proceso
         p->pid = pid;
+        p->uid = geteuid();
         p->date = time(NULL);
         p->status = ACTIVE;
-
-        insertItem(p, LNULL, BackgroundProcesses);
+        p->statusValue = 0;
 
         printf("Proceso %d ejecutandose en segundo plano\n", pid);
     }
