@@ -1094,8 +1094,8 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
 }
 
 void Cmd_jobs(char *tr[], tList backgroundProcesses) {
-    if (tr[0] != NULL) {
-        fprintf(stderr, "Uso: jobs\n");
+    if (tr[0] != NULL && (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0)) {
+        printf("jobs: \tLista los procesos en segundo plano\n");
         return;
     }
 
