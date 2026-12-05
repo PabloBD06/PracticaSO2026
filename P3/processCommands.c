@@ -97,17 +97,6 @@ static struct SEN sigstrnum[] = {
 };
 
 /* Adaptada de P3/HelpCodes/helpCode.c. */
-/*devuelve el numero de senial a partir del nombre*/
-static int ValorSenal(char *sen) {
-
-    int i;
-    for (i = 0; sigstrnum[i].nombre != NULL; i++)
-        if (!strcmp(sen, sigstrnum[i].nombre))
-            return sigstrnum[i].senal;
-    return -1;
-}
-
-/* Adaptada de P3/HelpCodes/helpCode.c. */
 static const char *NombreSenal(int sen) {
     int i;
     for (i = 0; sigstrnum[i].nombre != NULL; i++)
@@ -361,26 +350,42 @@ void CleanupSearchPath(void) {
 
 /* Adaptada de P3/HelpCodes/Shell/Version-4/path.c (Ejecutable). */
 static char *ResolveExecutable(const char *program) {
-    if (program[0] == '/' || strncmp(program, "./", 2) == 0 ||
-        strncmp(program, "../", 3) == 0)
-        return strdup(program);
 
+    if (program == NULL || program[0] == '\0') {
+        errno = ENOENT;
+        return NULL;
+    }
+
+    /* Si contiene '/', se trata como una ruta explícita */
+    if (strchr(program, '/') != NULL) {
+        if (access(program, X_OK) == 0)
+            return strdup(program);
+
+        return NULL;
+    }
+
+    /* Buscamos el ejecutable en SearchPath */
     for (tPosL position = first(SearchPath); position != LNULL;
          position = next(position, SearchPath)) {
+
         const char *directory = getItem(position, SearchPath);
         size_t length = strlen(directory) + strlen(program) + 2;
+
         char *candidate = malloc(length);
-        struct stat info;
 
         if (candidate == NULL)
             return NULL;
+
         snprintf(candidate, length, "%s/%s", directory, program);
-        if (lstat(candidate, &info) == 0)
+
+        if (access(candidate, X_OK) == 0)
             return candidate;
+
         free(candidate);
     }
 
-    return strdup(program);
+    errno = ENOENT;
+    return NULL;
 }
 
 void Cmd_getuid() {
@@ -625,8 +630,6 @@ void Cmd_fork(char *tr[], tList *backgroundProcesses) {
         }
     }
 }
-
-extern char **environ;
 
 void Cmd_ejec(char *tr[]) {
     if (tr[0] != NULL && (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0)) {
@@ -1109,29 +1112,41 @@ void Cmd_jobs(char *tr[], tList backgroundProcesses) {
 
 void Cmd_deljobs(char *tr[], tList *backgroundProcesses) {
     if (tr[0] != NULL && (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0)) {
-        printf("deljobs: [-term][-sig]\tElimina los procesos de la lista procesos en sp\n"
-               "\t-term: los terminados\n"
-               "\t-sig: los terminados por senal\n");
+        printf("deljobs: [-term|-sig]\tElimina procesos de la lista de jobs\n"
+               "\t-term: elimina los procesos terminados normalmente\n"
+               "\t-sig: elimina los procesos terminados por senal\n");
         return;
     }
 
-    if (tr[0] != NULL && tr[1] == NULL &&
-        (strcmp(tr[0], "-term") == 0 || strcmp(tr[0], "-sig") == 0)) {
-        enum processType targetStatus = strcmp(tr[0], "-term") == 0 ? FINISHED : SIGNALED;
+    if (tr[0] != NULL) {
+        if (tr[1] != NULL ||
+            (strcmp(tr[0], "-term") != 0 && strcmp(tr[0], "-sig") != 0)) {
+            printf("Uso: deljobs [-term|-sig]\n");
+            return;
+        }
+
+        enum processType targetStatus =
+            strcmp(tr[0], "-term") == 0 ? FINISHED : SIGNALED;
+
         tPosL position = first(*backgroundProcesses);
+
         while (position != LNULL) {
             tPosL nextPosition = next(position, *backgroundProcesses);
             process *p = getItem(position, *backgroundProcesses);
+
+            /* Actualizamos el estado antes de comprobar si hay que eliminarlo. */
+            UpdateJobStatus(p);
 
             if (p->status == targetStatus) {
                 deleteAtPosition(position, backgroundProcesses);
                 FreeBackgroundProcess(p);
             }
+
             position = nextPosition;
         }
     }
 
-    /* jobs actualiza los estados después de filtrar la lista. */
+    /* Mostramos los procesos restantes y actualizamos sus estados. */
     char *jobsArguments[] = {NULL};
     Cmd_jobs(jobsArguments, *backgroundProcesses);
 }
