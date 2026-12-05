@@ -990,16 +990,24 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
 }
 
 void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
-    if (tr[0] == NULL || tr[1] == NULL) {
-        fprintf(stderr, "Uso: splanopri prio comando [argumentos...]\n");
+    if (tr[0] == NULL)
+        return;
+    if (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0) {
+        printf("splanopri: prio prog args...\tCrea un proceso que ejecuta en segundo plano prog con argumentos con la prioridad cambiada a prio\n");
         return;
     }
 
     char *end;
-    int prio = strtol(tr[0], &end, 10);
-
-    if (*end != '\0') {
-        fprintf(stderr, "Prioridad no valida: %s\n", tr[0]);
+    errno = 0;
+    long prio = strtol(tr[0], &end, 10);
+    if (end == tr[0] || *end != '\0' || errno == ERANGE ||
+        prio < INT_MIN || prio > INT_MAX) {
+        fprintf(stderr, "Prioridad no válida: %s\n", tr[0]);
+        return;
+    }
+    if (tr[1] == NULL) {
+        errno = EFAULT;
+        perror("No ejecutado");
         return;
     }
 
@@ -1024,10 +1032,11 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
         return;
     }
 
+    fflush(stdout);
     pid_t pid = fork();
 
     if (pid == -1) {
-        perror("Error creando proceso");
+        perror("Imposible crear proceso");
 
         deleteAtPosition(last(*BackgroundProcesses), BackgroundProcesses);
         FreeBackgroundProcess(p);
@@ -1035,27 +1044,52 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
     }
 
     if (pid == 0) {
-        // Proceso hijo
-
-        if (setpriority(PRIO_PROCESS, getpid(), prio) == -1) {
-            perror("Error modificando prioridad");
-            _exit(1);
+        if (setpriority(PRIO_PROCESS, getpid(), (int)prio) == -1) {
+            int error = errno;
+            perror("Imposible cambiar prioridad");
+            errno = error;
+            perror("No ejecutado");
+            _exit(255);
         }
 
-        execve(tr[1], &tr[1], environ);
+        char **arguments = tr + 1;
+        size_t variables = 0;
+        while (arguments[variables] != NULL && FindEnvironmentEntry(environ, arguments[variables]) != NULL)
+            variables++;
 
-        perror("Error ejecutando el programa");
-        _exit(127);
+        if (arguments[variables] == NULL) {
+            errno = EFAULT;
+            perror("No ejecutado");
+            _exit(255);
+        }
+
+        char **selected = NULL;
+        if (variables != 0) {
+            selected = malloc((variables + 1) * sizeof(*selected));
+            if (selected == NULL) {
+                perror("No ejecutado");
+                _exit(255);
+            }
+            for (size_t i = 0; i < variables; i++)
+                selected[i] = *FindEnvironmentEntry(environ, arguments[i]);
+            selected[variables] = NULL;
+        }
+
+        arguments += variables;
+        char *program = ResolveExecutable(arguments[0]);
+        if (program != NULL)
+            execve(program, arguments, selected != NULL ? selected : environ);
+
+        perror("No ejecutado");
+        free(program);
+        free(selected);
+        _exit(255);
     } else {
-        // Proceso padre
-
         p->pid = pid;
         p->uid = geteuid();
         p->date = time(NULL);
         p->status = ACTIVE;
         p->statusValue = 0;
-
-        printf("Proceso %d ejecutandose en segundo plano\n", pid);
     }
 }
 
