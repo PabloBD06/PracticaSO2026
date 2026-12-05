@@ -92,6 +92,15 @@ static struct SEN sigstrnum[] = {
     {NULL, -1},
 };
 
+int ValorSenal(char *sen) { /*devuelve el numero de senial a partir del nombre*/
+
+    int i;
+    for (i = 0; sigstrnum[i].nombre != NULL; i++)
+        if (!strcmp(sen, sigstrnum[i].nombre))
+            return sigstrnum[i].senal;
+    return -1;
+}
+
 static char **FindEnvironmentEntry(char **environment, const char *name) {
     size_t nameLength = strlen(name);
     int i;
