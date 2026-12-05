@@ -906,7 +906,12 @@ char **CopyCommandLine(char *tr[]) {
 
 void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
     if (tr[0] == NULL) {
-        fprintf(stderr, "Uso: splano comando [argumentos...]\n");
+        errno = EFAULT;
+        perror("No ejecutado");
+        return;
+    }
+    if (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0) {
+        printf("splano: prog args...\tCrea un proceso que ejecuta en segundo plano prog con argumentos\n");
         return;
     }
 
@@ -932,10 +937,11 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
         return;
     }
 
+    fflush(stdout);
     pid_t pid = fork();
 
     if (pid == -1) {
-        perror("Error creando proceso");
+        perror("Imposible crear proceso");
 
         deleteAtPosition(last(*BackgroundProcesses), BackgroundProcesses);
         FreeBackgroundProcess(p);
@@ -943,19 +949,43 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
     }
 
     if (pid == 0) {
-        // Proceso hijo
-        execve(tr[0], tr, environ);
+        size_t variables = 0;
+        while (tr[variables] != NULL && FindEnvironmentEntry(environ, tr[variables]) != NULL)
+            variables++;
 
-        perror("Error ejecutando el programa");
-        _exit(127);
+        char **arguments = tr + variables;
+        if (arguments[0] == NULL) {
+            errno = EFAULT;
+            perror("No ejecutado");
+            _exit(255);
+        }
+
+        char **selected = NULL;
+        if (variables != 0) {
+            selected = malloc((variables + 1) * sizeof(*selected));
+            if (selected == NULL) {
+                perror("No ejecutado");
+                _exit(255);
+            }
+            for (size_t i = 0; i < variables; i++)
+                selected[i] = *FindEnvironmentEntry(environ, tr[i]);
+            selected[variables] = NULL;
+        }
+
+        char *program = ResolveExecutable(arguments[0]);
+        if (program != NULL)
+            execve(program, arguments, selected != NULL ? selected : environ);
+
+        perror("No ejecutado");
+        free(program);
+        free(selected);
+        _exit(255);
     } else {
         p->pid = pid;
         p->uid = geteuid();
         p->date = time(NULL);
         p->status = ACTIVE;
         p->statusValue = 0;
-
-        printf("Proceso %d ejecutandose en segundo plano\n", pid);
     }
 }
 
