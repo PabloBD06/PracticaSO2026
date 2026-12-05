@@ -48,20 +48,17 @@ void ListarMemoria(tList *MemoriaAlocada, int tipo) {
 
     if (tipo == -1) {
         printf("******Lista de bloques asignados para el proceso %d\n", getpid());
-    }
-    else if (tipo == MALLOC) {
+    } else if (tipo == MALLOC) {
         printf("******Lista de bloques asignados malloc para el proceso %d\n", getpid());
-    }
-    else if (tipo == SHARED) {
+    } else if (tipo == SHARED) {
         printf("******Lista de bloques asignados shared para el proceso %d\n", getpid());
-    }
-    else if (tipo == MAPPED) {
+    } else if (tipo == MAPPED) {
         printf("******Lista de bloques asignados mmap para el proceso %d\n", getpid());
     }
 
     for (tPosL pos = first(*MemoriaAlocada); pos != LNULL; pos = next(pos, *MemoriaAlocada)) {
 
-        memory *m = (memory *) getItem(pos, *MemoriaAlocada);
+        memory *m = (memory *)getItem(pos, *MemoriaAlocada);
 
         // Si se ha solicitado un tipo concreto, ignorar los demás.
         if (tipo != -1 && (int)m->type != tipo) {
@@ -85,12 +82,10 @@ void ListarMemoria(tList *MemoriaAlocada, int tipo) {
 
         if (m->type == MALLOC) {
             printf("malloc\n");
-        }
-        else if (m->type == SHARED) {
+        } else if (m->type == SHARED) {
             printf("shared (key %d)\n",
-                   (int) m->u.shared.key);
-        }
-        else if (m->type == MAPPED) {
+                   (int)m->u.shared.key);
+        } else if (m->type == MAPPED) {
             printf("%s (descriptor %d)\n",
                    m->u.mapped.fileName,
                    m->u.mapped.fd);
@@ -500,9 +495,9 @@ static void PrintBlocks(tList *list) {
 }
 
 static void PrintVars() {
-    int l1 = 1, l2 = 2, l3 = 3;              
-    static int s_i1 = 1, s_i2 = 2, s_i3 = 3; 
-    static int s_n1, s_n2, s_n3;             
+    int l1 = 1, l2 = 2, l3 = 3;
+    static int s_i1 = 1, s_i2 = 2, s_i3 = 3;
+    static int s_n1, s_n2, s_n3;
 
     printf("Variables locales       %p, %p, %p\n",
            (void *)&l1, (void *)&l2, (void *)&l3);
@@ -519,7 +514,7 @@ static void PrintVars() {
 static void PrintFuncs() {
     printf("Funciones programa      %p, %16p, %16p\n",
            (void *)mmapLocal, (void *)PrintBlocks, (void *)PrintVars);
-    
+
     printf("Funciones libreria      %p, %16p, %16p\n",
            (void *)printf, (void *)malloc, (void *)strcmp);
 }
@@ -570,7 +565,7 @@ int Cmd_allocate(char *tr[], tList *list, tList *FicherosAbiertos) {
     } else if (!strcmp(tr[0], "-createshared")) {
         key_t cl;
         size_t siz;
-        if(tr[1] == NULL){
+        if (tr[1] == NULL) {
             ListarMemoria(list, SHARED);
             return 0;
         }

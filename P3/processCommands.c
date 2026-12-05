@@ -9,7 +9,6 @@
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <sys/wait.h>
 
 extern char **environ;
 
@@ -322,6 +321,7 @@ void Cmd_showvar(char *tr[]) {
     if (value != NULL)
         printf("   Con getenv %s(%p)\n", value, (void *)value);
 }
+
 void Cmd_changevar(char *tr[]) {
     char *entry;
 
@@ -351,6 +351,7 @@ void Cmd_changevar(char *tr[]) {
         fprintf(stderr, "Uso: changevar [-a|-e|-p] var valor\n");
     }
 }
+
 /* Adaptada de P3/HelpCodes/helpCode.c. */
 void Cmd_fork(char *tr[]) {
     pid_t pid;
@@ -425,6 +426,7 @@ void Cmd_ejecpri(char *tr[]) {
 
     perror("Error ejecutando el programa");
 }
+
 void Cmd_pplano(char *tr[]) {
     extern char **environ;
     if (tr[1] == NULL) {
@@ -446,8 +448,7 @@ void Cmd_pplano(char *tr[]) {
         // Solo llegamos aquí si execve falla
         perror("Error ejecutando el programa");
         _exit(127);
-    }
-    else {
+    } else {
         // Proceso padre: espera a que termine el hijo
         int status;
 
@@ -459,6 +460,7 @@ void Cmd_pplano(char *tr[]) {
         }
     }
 }
+
 void Cmd_pplanopri(char *tr[]) {
     extern char **environ;
     if (tr[1] == NULL || tr[2] == NULL) {
@@ -493,8 +495,7 @@ void Cmd_pplanopri(char *tr[]) {
 
         perror("Error ejecutando el programa");
         _exit(127);
-    }
-    else {
+    } else {
         // Proceso padre
 
         int status;
@@ -507,6 +508,7 @@ void Cmd_pplanopri(char *tr[]) {
         }
     }
 }
+
 char **CopyCommandLine(char *tr[]) {
     int n = 0;
 
@@ -533,6 +535,7 @@ char **CopyCommandLine(char *tr[]) {
     copy[n] = NULL;
     return copy;
 }
+
 void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
     extern char **environ;
     if (tr[1] == NULL) {
@@ -575,8 +578,7 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
 
         perror("Error ejecutando el programa");
         _exit(127);
-    }
-    else {
+    } else {
         // Proceso padre: registra el proceso
         p->pid = pid;
         p->date = time(NULL);
@@ -587,6 +589,7 @@ void Cmd_splano(char *tr[], tList *BackgroundProcesses) {
         printf("Proceso %d ejecutandose en segundo plano\n", pid);
     }
 }
+
 void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
     if (tr[1] == NULL || tr[2] == NULL) {
         fprintf(stderr, "Uso: splanopri prio comando [argumentos...]\n");
@@ -641,8 +644,7 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
 
         perror("Error ejecutando el programa");
         _exit(127);
-    }
-    else {
+    } else {
         // Proceso padre
 
         p->pid = pid;
@@ -654,5 +656,7 @@ void Cmd_splanopri(char *tr[], tList *BackgroundProcesses) {
         printf("Proceso %d ejecutandose en segundo plano\n", pid);
     }
 }
+
 void Cmd_jobs(char *tr[]) {}
+
 void Cmd_deljobs(char *tr[]) {}

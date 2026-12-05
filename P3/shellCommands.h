@@ -11,7 +11,7 @@ typedef struct OpenFile {
     int fd;         // file descriptor
     char *filename; // file name
     int flags;      // flags the file was opened with
-    bool IsMapped;   // Marks if a file is maped by the mmmap comand
+    bool IsMapped;  // Marks if a file is maped by the mmmap comand
 } *OpenFile;        // note: now a struct type, not a pointer typedef
 
 void InicializarFicherosAbiertos(tList *FicherosAbiertos);
@@ -20,7 +20,6 @@ void VaciarMemoria(tList *MemoriaAlocada);
 int matchByFd(const void *item, const void *key);
 void LiberaOpenFile(void *ptr);
 bool AñadirAFicherosAbiertos(int fd, int mode, const char *name, tList *FicherosAbiertos, bool IsMapped);
-
 
 void Cmd_date(char *tr);
 void Cmd_pid(char *arg);

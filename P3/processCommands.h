@@ -18,7 +18,7 @@ typedef struct {
     int pid;
     time_t date;
     enum processType status;
-    char** commandLine;
+    char **commandLine;
 } process;
 
 /* Shell lifecycle hooks. */

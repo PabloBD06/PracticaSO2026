@@ -41,7 +41,7 @@ void LiberaOpenFile(void *ptr) {
     }
 }
 
-bool AñadirAFicherosAbiertos(int fd, int mode, const char *name,tList *FicherosAbiertos, bool IsMapped) {
+bool AñadirAFicherosAbiertos(int fd, int mode, const char *name, tList *FicherosAbiertos, bool IsMapped) {
     OpenFile NewFile = (OpenFile)malloc(sizeof(struct OpenFile));
     if (NewFile == NULL)
         return false;
@@ -111,7 +111,7 @@ void ListarFicherosAbiertos(tList list) {
                        file->fd, file->filename, modostr);
             } else {
                 printf("descriptor: %d, offset: (%lld) -> %s %s\n",
-                       file->fd, (long long) offset,
+                       file->fd, (long long)offset,
                        file->filename, modostr);
             }
         }
@@ -314,17 +314,17 @@ static void PrintFileItem(const char *path, const char *name, bool long_listing,
                user_str, group_str,
                (long)st.st_size, timebuf, name);
 
-    if (show_link && S_ISLNK(st.st_mode)) {
-        char link_target[PATH_MAX];
+        if (show_link && S_ISLNK(st.st_mode)) {
+            char link_target[PATH_MAX];
             ssize_t len = readlink(path, link_target, sizeof(link_target) - 1);
-        if (len != -1) {
-            link_target[len] = '\0';
-            printf(" -> %s", link_target);
+            if (len != -1) {
+                link_target[len] = '\0';
+                printf(" -> %s", link_target);
+            }
         }
-    }
 
-    printf("\n");
-}
+        printf("\n");
+    }
 }
 
 static void ListDirectoryRecursive(const char *dir_path, bool long_listing, bool show_link, bool use_acc_time, bool show_hidden, int recurse_mode) {
@@ -543,7 +543,7 @@ void Cmd_help(char *tr) {
     } else if (!strcmp(tr, "list")) {
         printf("list [-reca][-recb][-hid][-long][-link][-acc] nam1 nam2...: lists directory contents\n");
 
-    // MEMORY MANAGEMENT COMMANDS
+        // MEMORY MANAGEMENT COMMANDS
 
     } else if (!strcmp(tr, "allocate")) {
         printf("allocate [-malloc|-shared|-createshared|-mmap] ...: allocates a memory block\n"
@@ -680,12 +680,12 @@ void Cmd_close(char *tr[], tList *FicherosAbiertos) {
     // Buscar el descriptor en la lista
     tPosL pos = findItemFunc(&df, *FicherosAbiertos, matchByFd);
 
-    if(pos == LNULL) {
+    if (pos == LNULL) {
         printf("Descriptor %d no encontrado en la lista de ficheros abiertos\n", df);
         return;
     }
     OpenFile of = getItem(pos, *FicherosAbiertos);
-    if(of != NULL) {
+    if (of != NULL) {
         // Comprobar si está asociado a un mapeo activo
         if (of->IsMapped && !force) {
             printf("Descriptor %d corresponde a un mapeo activo. Use -f para cerrarlo\n", df);

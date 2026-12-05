@@ -5,10 +5,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "shellCommands.h"
-#include "memoryCommands.h"
 #include "dynamicList.h"
+#include "memoryCommands.h"
 #include "processCommands.h"
+#include "shellCommands.h"
 
 #define MAXENTRADA 2048
 
@@ -62,7 +62,7 @@ void DecidirComando(char *tr[], char *ent[]) {
     else if (!strcmp(tr[0], "changevar")) Cmd_changevar(&tr[1]);
     else if (!strcmp(tr[0], "fork")) Cmd_fork(&tr[1]);
     else if (!strcmp(tr[0], "eject")) Cmd_ejec(&tr[1]);
-    else if (!strcmp(tr[0], "ejectpri")) Cmd_ejecpri(&tr[1]); 
+    else if (!strcmp(tr[0], "ejectpri")) Cmd_ejecpri(&tr[1]);
     else if (!strcmp(tr[0], "pplano")) Cmd_pplano(&tr[1]);
     else if (!strcmp(tr[0], "pplanopri")) Cmd_pplanopri(&tr[1]);
     else if (!strcmp(tr[0], "splano")) Cmd_splano(&tr[1], &BackgroundProcesses);
@@ -102,7 +102,7 @@ int main(int argc, char *argv[], char *ent[]) {
         printf("-> ");
         if (fgets(entrada, MAXENTRADA, stdin) == NULL)
             continue;
-    
+
         ProcesarEntrada(entrada, ent);
     }
 
