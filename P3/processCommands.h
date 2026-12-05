@@ -27,6 +27,7 @@ typedef struct {
 /* Shell lifecycle hooks. */
 void CleanupSearchPath(void);
 void SetMainEnvironment(char **environment, char ***environmentStorage);
+void CleanupEnvironmentEntries(void);
 void CleanupBackgroundProcesses(tList *backgroundProcesses);
 
 /* Process commands. */

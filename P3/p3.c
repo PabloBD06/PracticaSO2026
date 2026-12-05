@@ -25,6 +25,7 @@ void DecidirComando(char *tr[], char *ent[]) {
         VaciarFicherosAbiertos(&FicherosAbiertos);
         VaciarMemoria(&MemoriaAlocada);
         CleanupBackgroundProcesses(&BackgroundProcesses);
+        CleanupEnvironmentEntries();
         exit(0);
     } else if (!strcmp(tr[0], "date")) Cmd_date(tr[1]);
     else if (!strcmp(tr[0], "pid")) Cmd_pid(tr[1]);

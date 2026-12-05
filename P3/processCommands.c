@@ -23,6 +23,7 @@ extern char **environ;
 
 static char **MainEnvironment;
 static char ***MainEnvironmentStorage;
+static tList OwnedEnvironmentEntries;
 
 static struct SEN sigstrnum[] = {
     {"HUP", SIGHUP},
@@ -209,6 +210,27 @@ static char **FindEnvironmentEntry(char **environment, const char *name) {
     return NULL;
 }
 
+static void ReleaseEnvironmentEntry(char *entry) {
+    tPosL position = findItem(entry, OwnedEnvironmentEntries);
+    if (position == LNULL)
+        return;
+
+    /* Los dos vectores pueden seguir apuntando a la misma cadena. */
+    char **environments[] = {MainEnvironment, environ};
+    for (size_t i = 0; i < sizeof(environments) / sizeof(environments[0]); i++) {
+        for (char **slot = environments[i]; slot != NULL && *slot != NULL; slot++)
+            if (*slot == entry)
+                return;
+    }
+
+    deleteAtPosition(position, &OwnedEnvironmentEntries);
+    free(entry);
+}
+
+void CleanupEnvironmentEntries(void) {
+    deleteListWithData(&OwnedEnvironmentEntries, free);
+}
+
 static char *CreateEnvironmentEntry(const char *name, const char *value) {
     size_t nameLength = strlen(name);
     size_t valueLength = strlen(value);
@@ -231,6 +253,11 @@ static char *CreateEnvironmentEntry(const char *name, const char *value) {
         errno = EINVAL;
         return NULL;
     }
+    if (!insertItem(entry, LNULL, &OwnedEnvironmentEntries)) {
+        free(entry);
+        errno = ENOMEM;
+        return NULL;
+    }
     return entry;
 }
 
@@ -246,8 +273,9 @@ static int ChangeEnvironmentEntry(char **environment, const char *name,
     replacement = CreateEnvironmentEntry(name, value);
     if (replacement == NULL)
         return -1;
-    /* arg3 y environ pueden compartir la cadena anterior. */
+    char *previous = *entry;
     *entry = replacement;
+    ReleaseEnvironmentEntry(previous);
     return 0;
 }
 
@@ -526,8 +554,14 @@ void Cmd_showvar(char *tr[]) {
 void Cmd_changevar(char *tr[]) {
     char *entry;
 
-    if (tr[0] == NULL || tr[1] == NULL || tr[2] == NULL || tr[3] != NULL ||
-        tr[1][0] == '\0' || strchr(tr[1], '=') != NULL) {
+    if (tr[0] != NULL && (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0)) {
+        printf("changevar: [-a|-e|-p] var valor\tCambia el valor de una variable de entorno\n"
+               "\t-a: accede por el tercer arg de main\n"
+               "\t-e: accede mediante environ\n"
+               "\t-p: accede mediante putenv\n");
+        return;
+    }
+    if (tr[0] == NULL || tr[1] == NULL || tr[2] == NULL) {
         fprintf(stderr, "Uso: changevar [-a|-e|-p] var valor\n");
         return;
     }
@@ -544,9 +578,17 @@ void Cmd_changevar(char *tr[]) {
             perror("Imposible cambiar variable");
             return;
         }
+        /* putenv toma el nombre hasta el primer '=' de la cadena. */
+        char *separator = strchr(entry, '=');
+        *separator = '\0';
+        char **previousEntry = FindEnvironmentEntry(environ, entry);
+        char *previous = previousEntry != NULL ? *previousEntry : NULL;
+        *separator = '=';
         if (putenv(entry) == -1) {
             perror("Imposible cambiar variable");
-            free(entry);
+            ReleaseEnvironmentEntry(entry);
+        } else {
+            ReleaseEnvironmentEntry(previous);
         }
     } else {
         fprintf(stderr, "Uso: changevar [-a|-e|-p] var valor\n");
