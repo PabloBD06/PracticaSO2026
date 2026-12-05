@@ -10,6 +10,11 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+typedef struct SEN {
+    const char *nombre;
+    int senal;
+};
+
 extern char **environ;
 
 static char **MainEnvironment;
