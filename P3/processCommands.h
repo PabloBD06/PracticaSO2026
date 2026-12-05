@@ -5,6 +5,7 @@
 #define PROCESSCOMMANDS_H
 
 #include "dynamicList.h"
+#include <sys/types.h>
 #include <time.h>
 
 enum processType {
@@ -15,9 +16,11 @@ enum processType {
 };
 
 typedef struct {
-    int pid;
+    pid_t pid;
+    uid_t uid;
     time_t date;
     enum processType status;
+    int statusValue;
     char **commandLine;
 } process;
 
