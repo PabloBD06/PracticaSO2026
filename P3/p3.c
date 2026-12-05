@@ -63,7 +63,7 @@ void DecidirComando(char *tr[], char *ent[]) {
     else if (!strcmp(tr[0], "showenv")) Cmd_showenv(&tr[1]);
     else if (!strcmp(tr[0], "showvar")) Cmd_showvar(&tr[1]);
     else if (!strcmp(tr[0], "changevar")) Cmd_changevar(&tr[1]);
-    else if (!strcmp(tr[0], "fork")) Cmd_fork(&tr[1]);
+    else if (!strcmp(tr[0], "fork")) Cmd_fork(&tr[1], &BackgroundProcesses);
     else if (!strcmp(tr[0], "eject")) Cmd_ejec(&tr[1]);
     else if (!strcmp(tr[0], "ejectpri")) Cmd_ejecpri(&tr[1]);
     else if (!strcmp(tr[0], "pplano")) Cmd_pplano(&tr[1]);
@@ -97,6 +97,8 @@ int main(int argc, char *argv[], char *ent[]) {
     (void)argv;
     char entrada[MAXENTRADA];
 
+    /* Padre e hija comparten la entrada, incluso si llega por una tubería. */
+    setvbuf(stdin, NULL, _IONBF, 0);
     SetMainEnvironment(ent, &ent);
     InicializarFicherosAbiertos(&FicherosAbiertos);
     createEmptyList(&MemoriaAlocada);
@@ -104,13 +106,15 @@ int main(int argc, char *argv[], char *ent[]) {
     while (1) {
         printf("-> ");
         if (fgets(entrada, MAXENTRADA, stdin) == NULL)
-            continue;
+            break;
 
         ProcesarEntrada(entrada, ent);
     }
 
     VaciarFicherosAbiertos(&FicherosAbiertos);
     VaciarMemoria(&MemoriaAlocada);
+    CleanupBackgroundProcesses(&BackgroundProcesses);
+    CleanupEnvironmentEntries();
 
     return 0;
 }

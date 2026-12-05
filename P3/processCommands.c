@@ -596,9 +596,13 @@ void Cmd_changevar(char *tr[]) {
 }
 
 /* Adaptada de P3/HelpCodes/helpCode.c. */
-void Cmd_fork(char *tr[]) {
+void Cmd_fork(char *tr[], tList *backgroundProcesses) {
     pid_t pid;
-    int status;
+
+    if (tr[0] != NULL && (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0)) {
+        printf("fork: \tEl shell hace fork y queda en espera a que su hijo termine\n");
+        return;
+    }
 
     fflush(stdout);
     pid = fork();
@@ -609,21 +613,12 @@ void Cmd_fork(char *tr[]) {
     }
 
     if (pid == 0) {
-        char *defaultCommand[] = {"ls", "-l", NULL};
-        char **command;
-
-        if (tr[0] != NULL) {
-            command = tr;
-        } else {
-            command = defaultCommand;
-        }
-
-        execvp(command[0], command);
-        perror("execvp");
-        _exit(1);
+        CleanupBackgroundProcesses(backgroundProcesses);
+        printf("ejecutando proceso %d\n", getpid());
+        return;
     }
 
-    while (waitpid(pid, &status, 0) == -1) {
+    while (waitpid(pid, NULL, 0) == -1) {
         if (errno != EINTR) {
             perror("waitpid");
             break;

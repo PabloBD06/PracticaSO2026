@@ -38,7 +38,7 @@ void Cmd_path(char *tr[]);
 void Cmd_showenv(char *tr[]);
 void Cmd_showvar(char *tr[]);
 void Cmd_changevar(char *tr[]);
-void Cmd_fork(char *tr[]);
+void Cmd_fork(char *tr[], tList *backgroundProcesses);
 void Cmd_ejec(char *tr[]);
 void Cmd_ejecpri(char *tr[]);
 void Cmd_pplano(char *tr[]);
