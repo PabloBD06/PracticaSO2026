@@ -478,13 +478,17 @@ void Cmd_path(char *tr[]) {
 void Cmd_showenv(char *tr[]) {
     if (tr[0] == NULL) {
         PrintEnvironment(MainEnvironment, "main arg3");
-    } else if (strcmp(tr[0], "-environ") == 0 && tr[1] == NULL) {
+    } else if (strcmp(tr[0], "-environ") == 0) {
         PrintEnvironment(environ, "environ");
-    } else if (strcmp(tr[0], "-addr") == 0 && tr[1] == NULL) {
+    } else if (strcmp(tr[0], "-addr") == 0) {
         printf("environ:   %p (almacenado en %p)\n",
                (void *)environ, (void *)&environ);
         printf("main arg3: %p (almacenado en %p)\n",
                (void *)MainEnvironment, (void *)MainEnvironmentStorage);
+    } else if (strcmp(tr[0], "-?") == 0 || strcmp(tr[0], "-help") == 0) {
+        printf("showenv: [-environ|-addr] \t Muestra el entorno del proceso\n"
+               "\t-environ: accede usando environ (en lugar del tercer arg de main)\n"
+               "\t-addr: muestra el valor y donde se almacenan environ y el 3er arg main \n");
     } else {
         fprintf(stderr, "Uso: showenv [-environ|-addr]\n");
     }

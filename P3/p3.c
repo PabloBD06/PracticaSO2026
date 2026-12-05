@@ -94,9 +94,9 @@ void ProcesarEntrada(char *entrada, char *ent[]) {
 int main(int argc, char *argv[], char *ent[]) {
     (void)argc;
     (void)argv;
-    (void)ent;
     char entrada[MAXENTRADA];
 
+    SetMainEnvironment(ent, &ent);
     InicializarFicherosAbiertos(&FicherosAbiertos);
     createEmptyList(&MemoriaAlocada);
     createEmptyList(&BackgroundProcesses);
