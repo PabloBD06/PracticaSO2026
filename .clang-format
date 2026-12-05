@@ -4,3 +4,6 @@ UseTab: Never
 BreakBeforeBraces: Attach
 ColumnLimit: 0
 AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+SeparateDefinitionBlocks: Always
+InsertNewlineAtEOF: true
+PointerAlignment: Right
