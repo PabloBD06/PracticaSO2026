@@ -852,6 +852,33 @@ void Cmd_jobs(char *tr[], tList backgroundProcesses) {
     }
 }
 
-void Cmd_deljobs(char *tr[]) {
-    (void)tr;
+void Cmd_deljobs(char *tr[], tList *backgroundProcesses) {
+    enum processType targetStatus;
+
+    if (tr[0] == NULL || tr[1] != NULL) {
+        fprintf(stderr, "Uso: deljobs -term|-sig\n");
+        return;
+    }
+
+    if (strcmp(tr[0], "-term") == 0) {
+        targetStatus = FINISHED;
+    } else if (strcmp(tr[0], "-sig") == 0) {
+        targetStatus = SIGNALED;
+    } else {
+        fprintf(stderr, "Uso: deljobs -term|-sig\n");
+        return;
+    }
+
+    tPosL position = first(*backgroundProcesses);
+    while (position != LNULL) {
+        tPosL nextPosition = next(position, *backgroundProcesses);
+        process *p = getItem(position, *backgroundProcesses);
+
+        UpdateJobStatus(p);
+        if (p->status == targetStatus) {
+            deleteAtPosition(position, backgroundProcesses);
+            FreeBackgroundProcess(p);
+        }
+        position = nextPosition;
+    }
 }
